@@ -20,10 +20,7 @@
         <button type="submit">Suchen</button>
     </form>
 
-    {% if hinweis %}
-    <!-- Fallback, solange TODO-2 in app.py nicht gelöst ist -->
-    <p class="hinweis">{{ hinweis }}</p>
-    {% else %}
+    <!-- Diese Seite ist nur erreichbar, wenn TODO-2 in app.py gelöst ist -->
     <h2>{{ eintraege|length }} Treffer</h2>
     {% for eintrag in eintraege %}
     <article class="karte">
@@ -34,7 +31,6 @@
     {% else %}
     <p class="leer">Keine Einträge gefunden.</p>
     {% endfor %}
-    {% endif %}
 </main>
 
 <footer>

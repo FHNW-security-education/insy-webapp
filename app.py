@@ -7,6 +7,7 @@
 
 import os
 import platform
+import sys
 
 import psycopg2
 from flask import Flask, redirect, render_template, request, url_for
@@ -17,6 +18,44 @@ app = Flask(__name__)
 # Später (Load Balancer vor zwei Web-VMs) sieht man daran, WELCHE VM
 # die Antwort geliefert hat.
 HOSTNAME = platform.node()
+
+# ---------------------------------------------------------------------------
+# Die drei Erweiterungspunkte: Tragen Sie hier im Verlauf des Semesters
+# Ihre SQL-Queries ein. Solange eine Query leer ist, ist das zugehörige
+# Feature auf der Webseite UNSICHTBAR — die App läuft trotzdem vollständig
+# (Einträge anzeigen und anpinnen). Sobald Sie die Query eintragen und die
+# App neu starten, erscheint das Feature.
+# ---------------------------------------------------------------------------
+
+# TODO-1 (Thema 03): Statistik — Anzahl aller Einträge (COUNT(*))
+# Schreiben Sie eine SQL-Query, die zählt, wie viele Einträge in der
+# Tabelle eintraege stehen. Die Query liefert genau EINE Zeile mit
+# EINER Spalte zurück: die Anzahl. Sobald die Query eingetragen ist,
+# erscheint auf der Startseite die Statistikzeile
+# ("Einträge insgesamt: ...") — vorher ist sie unsichtbar.
+STATISTIK_QUERY = ""  # <-- hier Ihre SQL-Query eintragen ("SELECT ...")
+
+# TODO-2 (Thema 05): Suche — WHERE titel ILIKE ...
+# Schreiben Sie eine SQL-Query, die alle Einträge findet, deren titel
+# den Suchbegriff enthält (Gross-/Kleinschreibung egal -> ILIKE).
+# Spalten wie auf der Startseite: id, titel, text, autor, erstellt.
+# Tipp: WHERE titel ILIKE %s — als Parameter wird in der Route /suche
+# das Muster "%" + q + "%" übergeben. Sobald die Query eingetragen ist,
+# erscheint das Suchfeld auf der Startseite — vorher ist es unsichtbar.
+SUCHE_QUERY = ""  # <-- hier Ihre SQL-Query eintragen ("SELECT ...")
+
+# TODO-3 (Thema 09): Löschen — DELETE eines Eintrags per id
+# Schreiben Sie eine SQL-Query, die den Eintrag mit der übergebenen id
+# aus der Tabelle eintraege löscht. Tipp: DELETE ... WHERE id = %s —
+# die id wird in der Route /loeschen als Parameter übergeben. Sobald die
+# Query eingetragen ist, bekommt jede Karte auf der Startseite einen
+# Löschen-Knopf — vorher ist er unsichtbar.
+LOESCHEN_QUERY = ""  # <-- hier Ihre SQL-Query eintragen ("DELETE ...")
+
+# Feature-Flags: ein Feature ist aktiv, sobald seine Query eingetragen ist.
+statistik_aktiv = bool(STATISTIK_QUERY.strip())
+suche_aktiv = bool(SUCHE_QUERY.strip())
+loeschen_aktiv = bool(LOESCHEN_QUERY.strip())
 
 
 def get_db_connection():
@@ -47,24 +86,29 @@ def index():
     )
     eintraege = cur.fetchall()
 
-    # TODO-1 (Thema 03): Statistik — Anzahl aller Einträge (COUNT(*))
-    # Schreiben Sie eine SQL-Query, die zählt, wie viele Einträge in der
-    # Tabelle eintraege stehen. Die Query liefert genau EINE Zeile mit
-    # EINER Spalte zurück: die Anzahl. Das Ergebnis wird auf der
-    # Startseite als Statistik angezeigt ("Einträge insgesamt: ...").
-    # Solange der Query-String leer ist, zeigt die Seite ein "?" an.
-    anzahl_query = ""  # <-- hier Ihre SQL-Query eintragen ("SELECT ...")
-
-    if anzahl_query:
-        cur.execute(anzahl_query)
-        anzahl = cur.fetchone()[0]
-    else:
-        anzahl = "?"  # Fallback, solange TODO-1 nicht gelöst ist
+    # Statistik (TODO-1) — läuft nur, wenn die Query eingetragen ist.
+    anzahl = None
+    if statistik_aktiv:
+        try:
+            cur.execute(STATISTIK_QUERY)
+            anzahl = cur.fetchone()[0]
+        except psycopg2.Error as fehler:
+            # Fehlerhafte Query: Die App stürzt nicht ab. Der Fehler landet
+            # auf stderr und damit im Journal (journalctl -u insy-webapp);
+            # die Statistik bleibt für diese Anfrage unsichtbar.
+            print("TODO-1 (Statistik) — SQL-Fehler:", fehler, file=sys.stderr)
+            conn.rollback()  # fehlgeschlagene Transaktion zurücksetzen
 
     cur.close()
     conn.close()
     return render_template(
-        "index.html", eintraege=eintraege, anzahl=anzahl, hostname=HOSTNAME
+        "index.html",
+        eintraege=eintraege,
+        anzahl=anzahl,
+        statistik_aktiv=anzahl is not None,  # aus, wenn Query leer/fehlerhaft
+        suche_aktiv=suche_aktiv,
+        loeschen_aktiv=loeschen_aktiv,
+        hostname=HOSTNAME,
     )
 
 
@@ -91,54 +135,51 @@ def neu():
 
 @app.route("/suche")
 def suche():
-    """Suche: GET /suche?q=Suchbegriff — durchsucht die Titel."""
+    """Suche: GET /suche?q=Suchbegriff — durchsucht die Titel (TODO-2)."""
+    if not suche_aktiv:
+        # Suche noch nicht eingebaut -> kommentarlos zur Startseite
+        return redirect(url_for("index"))
+
     q = request.args.get("q", "")
-
-    # TODO-2 (Thema 05): Suche — WHERE titel ILIKE ...
-    # Schreiben Sie eine SQL-Query, die alle Einträge findet, deren titel
-    # den Suchbegriff enthält (Gross-/Kleinschreibung egal -> ILIKE).
-    # Spalten wie auf der Startseite: id, titel, text, autor, erstellt.
-    # Tipp: WHERE titel ILIKE %s — als Parameter wird unten das Muster
-    # "%" + q + "%" übergeben. Das Ergebnis wird in templates/suche.html
-    # als Trefferliste (Karten) angezeigt.
-    suche_query = ""  # <-- hier Ihre SQL-Query eintragen ("SELECT ...")
-
-    if not suche_query:
-        # Fallback, solange TODO-2 nicht gelöst ist
-        hinweis = "Die Suche ist noch nicht implementiert (TODO-2 in app.py)."
-        return render_template(
-            "suche.html", q=q, eintraege=None, hinweis=hinweis, hostname=HOSTNAME
-        )
-
     conn = get_db_connection()
     cur = conn.cursor()
-    cur.execute(suche_query, ("%" + q + "%",))
-    eintraege = cur.fetchall()
+    eintraege = None
+    try:
+        cur.execute(SUCHE_QUERY, ("%" + q + "%",))
+        eintraege = cur.fetchall()
+    except psycopg2.Error as fehler:
+        # Fehlerhafte Query: Die App stürzt nicht ab. Der Fehler landet
+        # auf stderr und damit im Journal (journalctl -u insy-webapp).
+        print("TODO-2 (Suche) — SQL-Fehler:", fehler, file=sys.stderr)
+        conn.rollback()  # fehlgeschlagene Transaktion zurücksetzen
     cur.close()
     conn.close()
+
+    if eintraege is None:
+        # Query fehlgeschlagen -> Feature für diese Anfrage aus
+        return redirect(url_for("index"))
     return render_template(
-        "suche.html", q=q, eintraege=eintraege, hinweis=None, hostname=HOSTNAME
+        "suche.html", q=q, eintraege=eintraege, hostname=HOSTNAME
     )
 
 
 @app.route("/loeschen/<int:eintrag_id>", methods=["POST"])
 def loeschen(eintrag_id):
-    """Löscht einen Eintrag (Knopf auf jeder Karte der Startseite)."""
-    # TODO-3 (Thema 09): Löschen — DELETE eines Eintrags per id
-    # Schreiben Sie eine SQL-Query, die den Eintrag mit der übergebenen
-    # id aus der Tabelle eintraege löscht. Tipp: DELETE ... WHERE id = %s
-    # — die id wird unten als Parameter übergeben. Die Query liefert
-    # nichts zurück; nach dem Löschen leitet die Route zur Startseite um.
-    loeschen_query = ""  # <-- hier Ihre SQL-Query eintragen ("DELETE ...")
-
-    if not loeschen_query:
-        # Fallback, solange TODO-3 nicht gelöst ist
-        return "Löschen ist noch nicht implementiert (TODO-3 in app.py).", 501
+    """Löscht einen Eintrag (Knopf auf jeder Karte der Startseite, TODO-3)."""
+    if not loeschen_aktiv:
+        # Löschen noch nicht eingebaut -> kommentarlos zur Startseite
+        return redirect(url_for("index"))
 
     conn = get_db_connection()
     cur = conn.cursor()
-    cur.execute(loeschen_query, (eintrag_id,))
-    conn.commit()  # ohne commit() bleibt das DELETE wirkungslos!
+    try:
+        cur.execute(LOESCHEN_QUERY, (eintrag_id,))
+        conn.commit()  # ohne commit() bleibt das DELETE wirkungslos!
+    except psycopg2.Error as fehler:
+        # Fehlerhafte Query: Die App stürzt nicht ab. Der Fehler landet
+        # auf stderr und damit im Journal (journalctl -u insy-webapp).
+        print("TODO-3 (Löschen) — SQL-Fehler:", fehler, file=sys.stderr)
+        conn.rollback()  # fehlgeschlagene Transaktion zurücksetzen
     cur.close()
     conn.close()
     return redirect(url_for("index"))

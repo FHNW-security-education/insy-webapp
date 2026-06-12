@@ -53,14 +53,16 @@ Später läuft die App als Dienst (`insy-webapp.service`, Thema 06) und wird
 ## Die drei Erweiterungspunkte (in `app.py`)
 
 Die SQL-Kenntnisse dazu haben Sie aus dem Datenbank-Modul — hier wenden Sie
-sie an einem laufenden System an. Die App funktioniert auch **vor** dem
-Einbau (mit Fallbacks), sieht dann aber unvollständig aus:
+sie an einem laufenden System an. Die App läuft ohne diese Queries; das
+jeweilige Feature wird erst sichtbar, wenn die Query eingetragen ist.
+Fehlerhafte Query: Feature bleibt aus, Fehler steht im Log
+(`journalctl -u insy-webapp`).
 
 | Marker | Thema | Aufgabe |
 |---|---|---|
-| `TODO-1` | 03 | `COUNT(*)`-Statistik: Anzahl der Einträge auf der Startseite (bis dahin: «?») |
-| `TODO-2` | 05 | Suche über `GET /suche?q=...` mit `WHERE titel ILIKE ...` (bis dahin: «noch nicht implementiert») |
-| `TODO-3` | 09 | Löschen eines Eintrags per id über `POST /loeschen/<id>` (bis dahin: Hinweis statt Löschen) |
+| `TODO-1` | 03 | `COUNT(*)`-Statistik: Anzahl der Einträge auf der Startseite |
+| `TODO-2` | 05 | Suche über `GET /suche?q=...` mit `WHERE titel ILIKE ...` |
+| `TODO-3` | 09 | Löschen eines Eintrags per id über `POST /loeschen/<id>` |
 
 ## Konfiguration über Umgebungsvariablen
 

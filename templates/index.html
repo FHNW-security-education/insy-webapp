@@ -13,14 +13,18 @@
 </header>
 
 <main>
-    <!-- Statistik (TODO-1): zeigt "?" solange die Query in app.py fehlt -->
+    <!-- Statistik (TODO-1): erscheint erst, wenn die Query in app.py eingetragen ist -->
+    {% if statistik_aktiv %}
     <p class="statistik">Einträge insgesamt: <strong>{{ anzahl }}</strong></p>
+    {% endif %}
 
-    <!-- Suche (TODO-2) -->
+    <!-- Suche (TODO-2): erscheint erst, wenn die Query in app.py eingetragen ist -->
+    {% if suche_aktiv %}
     <form class="suchform" action="{{ url_for('suche') }}" method="get">
         <input type="text" name="q" placeholder="Im Titel suchen …" required>
         <button type="submit">Suchen</button>
     </form>
+    {% endif %}
 
     <!-- Neuer Eintrag -->
     <form class="neuform" action="{{ url_for('neu') }}" method="post">
@@ -37,10 +41,12 @@
         <h3>{{ eintrag[1] }}</h3>
         <p>{{ eintrag[2] }}</p>
         <p class="meta">von {{ eintrag[3] }} — {{ eintrag[4].strftime('%d.%m.%Y %H:%M') }}</p>
-        <!-- Löschen (TODO-3): Knopf existiert, Route gibt Hinweis bis implementiert -->
+        <!-- Löschen (TODO-3): Knopf erscheint erst, wenn die Query in app.py eingetragen ist -->
+        {% if loeschen_aktiv %}
         <form action="{{ url_for('loeschen', eintrag_id=eintrag[0]) }}" method="post">
             <button type="submit" class="loeschknopf">Löschen</button>
         </form>
+        {% endif %}
     </article>
     {% else %}
     <p class="leer">Noch keine Einträge — pinnen Sie den ersten an!</p>
