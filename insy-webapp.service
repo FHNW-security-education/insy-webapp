@@ -1,0 +1,31 @@
+# insy-webapp.service — systemd-Unit für insy-board (gunicorn)
+#
+# Installation (Thema 06):
+#   sudo cp insy-webapp.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now insy-webapp
+
+[Unit]
+Description=insy-board Webanwendung (gunicorn)
+# Erst starten, wenn Netzwerk und PostgreSQL bereit sind
+After=network.target postgresql.service
+
+[Service]
+# Die App läuft als unprivilegierter Service-Benutzer, NICHT als root
+User=insyapp
+WorkingDirectory=/opt/insy-webapp
+# Datenbank-Konfiguration über Umgebungsvariablen.
+# Für die gemeinsame/entfernte DB (Thema 08/10) nur DB_HOST anpassen.
+Environment=DB_HOST=localhost
+Environment=DB_NAME=insyboard
+Environment=DB_USER=insyapp
+Environment=DB_PASS=insyapp
+# gunicorn mit 2 Workern, lauscht NUR lokal auf Port 8000 —
+# von aussen erreichbar wird die App erst über nginx (Reverse Proxy)
+ExecStart=/usr/bin/gunicorn -w 2 -b 127.0.0.1:8000 app:app
+# Bei Absturz automatisch neu starten
+Restart=on-failure
+
+[Install]
+# Beim Hochfahren im normalen Mehrbenutzer-Betrieb starten
+WantedBy=multi-user.target

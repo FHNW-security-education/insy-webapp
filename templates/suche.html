@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>insy-board — Suche</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+    <h1>insy-board</h1>
+    <p class="untertitel">Suche nach: «{{ q }}»</p>
+</header>
+
+<main>
+    <p><a href="{{ url_for('index') }}">&larr; Zurück zur Übersicht</a></p>
+
+    <form class="suchform" action="{{ url_for('suche') }}" method="get">
+        <input type="text" name="q" value="{{ q }}" placeholder="Im Titel suchen …" required>
+        <button type="submit">Suchen</button>
+    </form>
+
+    {% if hinweis %}
+    <!-- Fallback, solange TODO-2 in app.py nicht gelöst ist -->
+    <p class="hinweis">{{ hinweis }}</p>
+    {% else %}
+    <h2>{{ eintraege|length }} Treffer</h2>
+    {% for eintrag in eintraege %}
+    <article class="karte">
+        <h3>{{ eintrag[1] }}</h3>
+        <p>{{ eintrag[2] }}</p>
+        <p class="meta">von {{ eintrag[3] }} — {{ eintrag[4].strftime('%d.%m.%Y %H:%M') }}</p>
+    </article>
+    {% else %}
+    <p class="leer">Keine Einträge gefunden.</p>
+    {% endfor %}
+    {% endif %}
+</main>
+
+<footer>
+    <!-- Wichtig fürs Load Balancing: WELCHE VM hat geantwortet? -->
+    Diese Seite wurde ausgeliefert von: <strong>{{ hostname }}</strong>
+</footer>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>insy-board — Schwarzes Brett</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+    <h1>insy-board</h1>
+    <p class="untertitel">Das Schwarze Brett zum Modul Informationssysteme</p>
+</header>
+
+<main>
+    <!-- Statistik (TODO-1): zeigt "?" solange die Query in app.py fehlt -->
+    <p class="statistik">Einträge insgesamt: <strong>{{ anzahl }}</strong></p>
+
+    <!-- Suche (TODO-2) -->
+    <form class="suchform" action="{{ url_for('suche') }}" method="get">
+        <input type="text" name="q" placeholder="Im Titel suchen …" required>
+        <button type="submit">Suchen</button>
+    </form>
+
+    <!-- Neuer Eintrag -->
+    <form class="neuform" action="{{ url_for('neu') }}" method="post">
+        <h2>Neuer Eintrag</h2>
+        <input type="text" name="titel" placeholder="Titel" required>
+        <textarea name="text" rows="3" placeholder="Text" required></textarea>
+        <input type="text" name="autor" placeholder="Autor:in" required>
+        <button type="submit">Anpinnen</button>
+    </form>
+
+    <h2>Alle Einträge</h2>
+    {% for eintrag in eintraege %}
+    <article class="karte">
+        <h3>{{ eintrag[1] }}</h3>
+        <p>{{ eintrag[2] }}</p>
+        <p class="meta">von {{ eintrag[3] }} — {{ eintrag[4].strftime('%d.%m.%Y %H:%M') }}</p>
+        <!-- Löschen (TODO-3): Knopf existiert, Route gibt Hinweis bis implementiert -->
+        <form action="{{ url_for('loeschen', eintrag_id=eintrag[0]) }}" method="post">
+            <button type="submit" class="loeschknopf">Löschen</button>
+        </form>
+    </article>
+    {% else %}
+    <p class="leer">Noch keine Einträge — pinnen Sie den ersten an!</p>
+    {% endfor %}
+</main>
+
+<footer>
+    <!-- Wichtig fürs Load Balancing: WELCHE VM hat geantwortet? -->
+    Diese Seite wurde ausgeliefert von: <strong>{{ hostname }}</strong>
+</footer>
+</body>
+</html>
